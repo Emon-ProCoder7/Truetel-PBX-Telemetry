@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import styles from "./dashboard.module.css";
+import styles from "./ai-call-notes.module.css";
 import type { AiCallNote } from "@/lib/dashboard/types";
 import { formatClock } from "@/lib/dashboard/format";
+import { IconClipboard, IconClose, IconMail } from "./icons";
 
 function shortDate(dateLike: string): string {
   const d = new Date(dateLike);
@@ -107,15 +108,15 @@ export function AiCallNoteDetailModal({ note, onClose }: { note: AiCallNote; onC
                   Transcript
                 </button>
               </div>
-              <button ref={closeBtnRef} className={styles.modalCloseBtn} onClick={onClose} aria-label="Close">
-                ✕
+              <button ref={closeBtnRef} className={styles.closeBtn} onClick={onClose} aria-label="Close">
+                <IconClose width={14} height={14} />
               </button>
             </div>
           </div>
 
           <div className={styles.modalBody}>
             {note.aiStatus !== "done" ? (
-              <div className={styles.modalStatusRow}>
+              <div className={styles.statusNotice}>
                 {note.aiStatus === "failed"
                   ? `AI processing failed: ${note.aiError ?? "unknown error"}`
                   : note.aiStatus === "skipped"
@@ -123,77 +124,79 @@ export function AiCallNoteDetailModal({ note, onClose }: { note: AiCallNote; onC
                     : "This call hasn't been processed by the AI yet."}
               </div>
             ) : tab === "summary" ? (
-              <div className={styles.aiDetailGrid}>
+              <div className={styles.detailGrid}>
                 <div>
-                  <div className={styles.aiDetailLabel}>Summary</div>
-                  <p className={styles.aiDetailText}>{note.aiSummary}</p>
+                  <div className={styles.detailLabel}>Summary</div>
+                  <p className={styles.detailText}>{note.aiSummary}</p>
                 </div>
-                <div className={styles.aiDetailRow}>
+                <div className={styles.detailRow}>
                   <div>
-                    <div className={styles.aiDetailLabel}>Caller intent</div>
-                    <p className={styles.aiDetailText}>{note.aiCallerIntent || "—"}</p>
+                    <div className={styles.detailLabel}>Caller intent</div>
+                    <p className={styles.detailText}>{note.aiCallerIntent || "—"}</p>
                   </div>
                   <div>
-                    <div className={styles.aiDetailLabel}>Category</div>
-                    <p className={styles.aiDetailText}>{note.aiCategory || "—"}</p>
+                    <div className={styles.detailLabel}>Category</div>
+                    <p className={styles.detailText}>{note.aiCategory ? note.aiCategory.replace(/_/g, " ") : "—"}</p>
                   </div>
                   <div>
-                    <div className={styles.aiDetailLabel}>Urgency</div>
-                    <p className={styles.aiDetailText}>{note.aiUrgency || "—"}</p>
+                    <div className={styles.detailLabel}>Urgency</div>
+                    <p className={styles.detailText}>{note.aiUrgency || "—"}</p>
                   </div>
                   <div>
-                    <div className={styles.aiDetailLabel}>Sentiment</div>
-                    <p className={styles.aiDetailText}>{note.aiSentiment || "—"}</p>
+                    <div className={styles.detailLabel}>Sentiment</div>
+                    <p className={styles.detailText}>{note.aiSentiment || "—"}</p>
                   </div>
                 </div>
                 <div>
-                  <div className={styles.aiDetailLabel}>Action items</div>
+                  <div className={styles.detailLabel}>Action items</div>
                   {note.aiActionItems.length ? (
-                    <ul className={styles.actionChecklist}>
+                    <ul className={styles.checklist}>
                       {note.aiActionItems.map((a, i) => (
-                        <li key={i} className={styles.actionItem}>
+                        <li key={i} className={styles.checklistItem}>
                           <input type="checkbox" />
                           <span>{a}</span>
                         </li>
                       ))}
                     </ul>
                   ) : (
-                    <p className={styles.aiDetailText}>No action items.</p>
+                    <p className={styles.detailText}>No action items.</p>
                   )}
                 </div>
-                <div className={styles.aiDetailRow}>
+                <div className={styles.detailRow}>
                   <div>
-                    <div className={styles.aiDetailLabel}>Model</div>
-                    <p className={styles.aiDetailText}>{note.aiModel || "—"}</p>
+                    <div className={styles.detailLabel}>Model</div>
+                    <p className={styles.detailText}>{note.aiModel || "—"}</p>
                   </div>
                   <div>
-                    <div className={styles.aiDetailLabel}>Audio length</div>
-                    <p className={styles.aiDetailText}>
+                    <div className={styles.detailLabel}>Audio length</div>
+                    <p className={styles.detailText}>
                       {note.aiAudioSeconds ? `${Math.round(note.aiAudioSeconds)}s` : "—"}
                     </p>
                   </div>
                 </div>
                 {note.recordingUrl ? (
                   <div>
-                    <div className={styles.aiDetailLabel}>Recording</div>
+                    <div className={styles.detailLabel}>Recording</div>
                     <audio className={styles.audioPlayer} controls preload="none" src={note.recordingUrl} />
                   </div>
                 ) : null}
-                <button type="button" className={styles.csvDownloadBtn} onClick={copyAsNote}>
+                <button type="button" className={styles.actionBtn} onClick={copyAsNote}>
+                  <IconClipboard width={14} height={14} />
                   {copied ? "Copied!" : "Copy as note"}
                 </button>
               </div>
             ) : tab === "email" ? (
-              <div className={styles.aiDetailGrid}>
+              <div className={styles.detailGrid}>
                 {note.aiFollowUpEmail ? (
                   <>
-                    <pre className={styles.aiEmailBlock}>{note.aiFollowUpEmail}</pre>
-                    <button type="button" className={styles.csvDownloadBtn} onClick={copyEmail}>
+                    <pre className={styles.emailCard}>{note.aiFollowUpEmail}</pre>
+                    <button type="button" className={styles.actionBtn} onClick={copyEmail}>
+                      <IconMail width={14} height={14} />
                       Copy email
                     </button>
                   </>
                 ) : (
-                  <p className={styles.aiDetailText}>No follow-up needed for this call.</p>
+                  <p className={styles.detailText}>No follow-up needed for this call.</p>
                 )}
               </div>
             ) : (
@@ -206,7 +209,7 @@ export function AiCallNoteDetailModal({ note, onClose }: { note: AiCallNote; onC
                     </div>
                   ))
                 ) : (
-                  <p className={styles.aiDetailText}>No transcript available.</p>
+                  <p className={styles.detailText}>No transcript available.</p>
                 )}
               </div>
             )}

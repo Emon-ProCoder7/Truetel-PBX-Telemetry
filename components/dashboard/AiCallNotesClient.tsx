@@ -2,10 +2,26 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import styles from "./dashboard.module.css";
+import shellStyles from "./dashboard.module.css";
+import styles from "./ai-call-notes.module.css";
 import type { AiCallNote, AiCallNotesResult } from "@/lib/dashboard/types";
 import { formatClock } from "@/lib/dashboard/format";
 import { AiCallNoteDetailModal } from "./AiCallNoteDetailModal";
+import {
+  IconAlertTriangle,
+  IconCheckCircle,
+  IconClock,
+  IconDeviceApp,
+  IconDeviceDesk,
+  IconDeviceUnknown,
+  IconPhoneIn,
+  IconPhoneOut,
+  IconPlay,
+  IconSearch,
+  IconSkip,
+  IconSparkle,
+  IconSpinner,
+} from "./icons";
 
 const POLL_MS = 30_000;
 
@@ -14,22 +30,31 @@ function shortDate(dateLike: string): string {
   return new Intl.DateTimeFormat("en-AU", { timeZone: "Australia/Melbourne", day: "numeric", month: "short" }).format(d);
 }
 
-function deviceLabel(callSource: AiCallNote["callSource"]): string {
-  if (callSource === "ringotel") return "App";
-  if (callSource === "deskphone") return "Desk phone";
-  return "Unknown";
+function deviceInfo(callSource: AiCallNote["callSource"]): { label: string; Icon: typeof IconDeviceApp } {
+  if (callSource === "ringotel") return { label: "App", Icon: IconDeviceApp };
+  if (callSource === "deskphone") return { label: "Desk phone", Icon: IconDeviceDesk };
+  return { label: "Unknown", Icon: IconDeviceUnknown };
 }
 
-function statusLabel(note: AiCallNote): { label: string; tone: "good" | "warn" | "critical" | "neutral" } {
-  if (note.aiStatus === "done") return { label: "Done", tone: "good" };
-  if (note.aiStatus === "skipped") return { label: `Skipped${note.aiError ? ` — ${note.aiError}` : ""}`, tone: "neutral" };
-  if (note.aiStatus === "failed") return { label: `Failed${note.aiError ? ` — ${note.aiError}` : ""}`, tone: "critical" };
-  if (note.aiStatus === "processing") return { label: "Processing", tone: "warn" };
-  // ai_status is null: either genuinely queued, or (for a fresh Ringotel
-  // app call) still waiting on the phone app's own transcript to arrive.
+function initials(name: string | null): string {
+  if (!name) return "?";
+  const parts = name.replace("/", " ").trim().split(/\s+/);
+  return parts
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase())
+    .join("");
+}
+
+function statusInfo(note: AiCallNote): { label: string; tone: "good" | "warn" | "critical" | "neutral"; Icon: typeof IconClock } {
+  if (note.aiStatus === "done") return { label: "Done", tone: "good", Icon: IconCheckCircle };
+  if (note.aiStatus === "skipped") return { label: `Skipped${note.aiError ? ` — ${note.aiError}` : ""}`, tone: "neutral", Icon: IconSkip };
+  if (note.aiStatus === "failed") return { label: `Failed${note.aiError ? ` — ${note.aiError}` : ""}`, tone: "critical", Icon: IconAlertTriangle };
+  if (note.aiStatus === "processing") return { label: "Processing", tone: "warn", Icon: IconSpinner };
   const isYoungRingotel =
     note.callSource === "ringotel" && Date.now() - new Date(note.callTimestamp).getTime() < 30 * 60 * 1000;
-  return isYoungRingotel ? { label: "Waiting for Ringotel transcript", tone: "warn" } : { label: "Queued", tone: "neutral" };
+  return isYoungRingotel
+    ? { label: "Waiting for Ringotel transcript", tone: "warn", Icon: IconClock }
+    : { label: "Queued", tone: "neutral", Icon: IconClock };
 }
 
 export function AiCallNotesClient({ initialData }: { initialData: AiCallNotesResult }) {
@@ -103,24 +128,24 @@ export function AiCallNotesClient({ initialData }: { initialData: AiCallNotesRes
   }, [data.notes, deviceFilter, categoryFilter, urgencyFilter, statusFilter, aiOnly, search]);
 
   return (
-    <div className={styles.shell}>
-      <header className={styles.topbar}>
-        <div className={styles.brandBlock}>
-          <span className={styles.brandTitle}>TrueTel — PBX Telemetry</span>
-          <span className={styles.brandSub}>AI Call Notes</span>
+    <div className={shellStyles.shell}>
+      <header className={shellStyles.topbar}>
+        <div className={shellStyles.brandBlock}>
+          <span className={shellStyles.brandTitle}>TrueTel — PBX Telemetry</span>
+          <span className={shellStyles.brandSub}>AI Call Notes</span>
         </div>
-        <div className={styles.topbarRight}>
-          <nav className={styles.pageNav}>
-            <Link href="/" className={styles.pageNavLink}>
+        <div className={shellStyles.topbarRight}>
+          <nav className={shellStyles.pageNav}>
+            <Link href="/" className={shellStyles.pageNavLink}>
               Dashboard
             </Link>
-            <Link href="/ai-call-notes" className={styles.pageNavLink} data-active="true">
+            <Link href="/ai-call-notes" className={shellStyles.pageNavLink} data-active="true">
               AI Call Notes
             </Link>
           </nav>
-          <span className={styles.liveStatus}>
+          <span className={shellStyles.liveStatus}>
             <span
-              className={styles.liveDot}
+              className={shellStyles.liveDot}
               style={isStale ? { background: "var(--critical)", boxShadow: "0 0 0 3px var(--critical-soft)" } : undefined}
             />
             {isStale ? "connection lost" : `updated ${formatClock(data.generatedAt)}`}
@@ -128,165 +153,250 @@ export function AiCallNotesClient({ initialData }: { initialData: AiCallNotesRes
         </div>
       </header>
 
-      <div className={styles.resultsPanel}>
-        <div className={styles.resultsHead}>
-          <div className={styles.resultsTitleGroup}>
-            <span className={styles.resultsTitle}>Every call, transcribed and summarised automatically</span>
-            <span className={styles.resultsSub}>
-              Call → Device detected (App / Desk phone) → Transcript (Ringotel reused / OpenAI) → AI notes. Ringotel
-              transcripts usually arrive 1–3 minutes after hang-up.
+      <div className={styles.page}>
+        <section className={styles.hero}>
+          <div className={styles.heroText}>
+            <span className={styles.heroEyebrow}>
+              <IconSparkle width={13} height={13} />
+              Automatic call intelligence
             </span>
+            <span className={styles.heroTitle}>Every call, transcribed and summarised automatically</span>
+            <div className={styles.flowStrip}>
+              <span className={styles.flowStep}>Call</span>
+              <span className={styles.flowArrow}>→</span>
+              <span className={styles.flowStep}>
+                <IconDeviceApp width={13} height={13} /> App / <IconDeviceDesk width={13} height={13} /> Desk phone
+              </span>
+              <span className={styles.flowArrow}>→</span>
+              <span className={styles.flowStep}>Transcript (reused or OpenAI)</span>
+              <span className={styles.flowArrow}>→</span>
+              <span className={styles.flowStep}>AI notes</span>
+            </div>
           </div>
-          <button type="button" className={styles.csvDownloadBtn} onClick={processNow} disabled={processing}>
+          <button type="button" className={styles.processBtn} onClick={processNow} disabled={processing}>
+            {processing ? <IconSpinner className={styles.spin} /> : <IconPlay />}
             {processing ? "Processing…" : "Process now"}
           </button>
-        </div>
+        </section>
 
-        <div className={styles.resultsKpiRow} style={{ gridTemplateColumns: "repeat(7, 1fr)" }}>
-          <div className={styles.resultsKpiTile}>
-            <div className={styles.resultsKpiLabel}>Calls</div>
-            <div className={styles.resultsKpiValue}>{data.counters.calls}</div>
+        <section className={styles.statStrip}>
+          <div className={styles.statChip}>
+            <span className={styles.statIcon}>
+              <IconPhoneIn />
+            </span>
+            <span className={styles.statBody}>
+              <span className={styles.statValue}>{data.counters.calls}</span>
+              <span className={styles.statLabel}>Calls</span>
+            </span>
           </div>
-          <div className={styles.resultsKpiTile}>
-            <div className={styles.resultsKpiLabel}>AI done</div>
-            <div className={styles.resultsKpiValue} data-tone="good">
-              {data.counters.done}
-            </div>
+          <div className={styles.statChip} data-tone="good">
+            <span className={styles.statIcon}>
+              <IconCheckCircle />
+            </span>
+            <span className={styles.statBody}>
+              <span className={styles.statValue}>{data.counters.done}</span>
+              <span className={styles.statLabel}>AI done</span>
+            </span>
           </div>
-          <div className={styles.resultsKpiTile}>
-            <div className={styles.resultsKpiLabel}>Via Ringotel</div>
-            <div className={styles.resultsKpiValue}>{data.counters.viaRingotel}</div>
+          <div className={styles.statChip} data-tone="accent">
+            <span className={styles.statIcon}>
+              <IconDeviceApp />
+            </span>
+            <span className={styles.statBody}>
+              <span className={styles.statValue}>{data.counters.viaRingotel}</span>
+              <span className={styles.statLabel}>Via Ringotel</span>
+            </span>
           </div>
-          <div className={styles.resultsKpiTile}>
-            <div className={styles.resultsKpiLabel}>Via OpenAI</div>
-            <div className={styles.resultsKpiValue}>{data.counters.viaOpenai}</div>
+          <div className={styles.statChip}>
+            <span className={styles.statIcon}>
+              <IconSparkle />
+            </span>
+            <span className={styles.statBody}>
+              <span className={styles.statValue}>{data.counters.viaOpenai}</span>
+              <span className={styles.statLabel}>Via OpenAI</span>
+            </span>
           </div>
-          <div className={styles.resultsKpiTile}>
-            <div className={styles.resultsKpiLabel}>Waiting</div>
-            <div className={styles.resultsKpiValue} data-tone="warn">
-              {data.counters.waiting}
-            </div>
+          <div className={styles.statChip} data-tone="warn">
+            <span className={styles.statIcon}>
+              <IconClock />
+            </span>
+            <span className={styles.statBody}>
+              <span className={styles.statValue}>{data.counters.waiting}</span>
+              <span className={styles.statLabel}>Waiting</span>
+            </span>
           </div>
-          <div className={styles.resultsKpiTile}>
-            <div className={styles.resultsKpiLabel}>Skipped</div>
-            <div className={styles.resultsKpiValue}>{data.counters.skipped}</div>
+          <div className={styles.statChip}>
+            <span className={styles.statIcon}>
+              <IconSkip />
+            </span>
+            <span className={styles.statBody}>
+              <span className={styles.statValue}>{data.counters.skipped}</span>
+              <span className={styles.statLabel}>Skipped</span>
+            </span>
           </div>
-          <div className={styles.resultsKpiTile}>
-            <div className={styles.resultsKpiLabel}>Failed</div>
-            <div className={styles.resultsKpiValue} data-tone="critical">
-              {data.counters.failed}
-            </div>
+          <div className={styles.statChip} data-tone="critical">
+            <span className={styles.statIcon}>
+              <IconAlertTriangle />
+            </span>
+            <span className={styles.statBody}>
+              <span className={styles.statValue}>{data.counters.failed}</span>
+              <span className={styles.statLabel}>Failed</span>
+            </span>
           </div>
-        </div>
+        </section>
 
-        <div className={styles.logToolbar} style={{ flexWrap: "wrap" }}>
-          <select className={styles.monthSelect} value={deviceFilter} onChange={(e) => setDeviceFilter(e.target.value as typeof deviceFilter)}>
-            <option value="all">All devices</option>
-            <option value="ringotel">App</option>
-            <option value="deskphone">Desk phone</option>
-            <option value="unknown">Unknown</option>
-          </select>
-          <select className={styles.monthSelect} value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)}>
-            <option value="all">All categories</option>
-            {categories.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-          <select className={styles.monthSelect} value={urgencyFilter} onChange={(e) => setUrgencyFilter(e.target.value)}>
-            <option value="all">All urgency</option>
-            <option value="high">High</option>
-            <option value="medium">Medium</option>
-            <option value="low">Low</option>
-          </select>
-          <select className={styles.monthSelect} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
-            <option value="all">All statuses</option>
-            <option value="queued">Queued / waiting</option>
-            <option value="done">Done</option>
-            <option value="skipped">Skipped</option>
-            <option value="failed">Failed</option>
-          </select>
-          <label className={styles.aiOnlyToggle}>
+        <section className={styles.toolbar}>
+          <div className={styles.searchField}>
+            <IconSearch className={styles.searchIcon} />
+            <input
+              className={styles.searchInput}
+              placeholder="Search number or name…"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+          <div className={styles.selectField}>
+            <select className={styles.select} value={deviceFilter} onChange={(e) => setDeviceFilter(e.target.value as typeof deviceFilter)}>
+              <option value="all">All devices</option>
+              <option value="ringotel">App</option>
+              <option value="deskphone">Desk phone</option>
+              <option value="unknown">Unknown</option>
+            </select>
+          </div>
+          <div className={styles.selectField}>
+            <select className={styles.select} value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)}>
+              <option value="all">All categories</option>
+              {categories.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className={styles.selectField}>
+            <select className={styles.select} value={urgencyFilter} onChange={(e) => setUrgencyFilter(e.target.value)}>
+              <option value="all">All urgency</option>
+              <option value="high">High</option>
+              <option value="medium">Medium</option>
+              <option value="low">Low</option>
+            </select>
+          </div>
+          <div className={styles.selectField}>
+            <select className={styles.select} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+              <option value="all">All statuses</option>
+              <option value="queued">Queued / waiting</option>
+              <option value="done">Done</option>
+              <option value="skipped">Skipped</option>
+              <option value="failed">Failed</option>
+            </select>
+          </div>
+          <label className={styles.toggle}>
             <input type="checkbox" checked={aiOnly} onChange={(e) => setAiOnly(e.target.checked)} />
             AI notes only
           </label>
-          <input
-            className={styles.monthSelect}
-            style={{ flex: "1 1 180px" }}
-            placeholder="Search number or name…"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </div>
+        </section>
 
-        {filtered.length === 0 ? (
-          <div className={styles.modalStatusRow}>No calls match these filters.</div>
-        ) : (
-          <table className={styles.repTable}>
-            <thead>
-              <tr>
-                <th>Time</th>
-                <th>Direction</th>
-                <th>Staff / ext</th>
-                <th>Caller</th>
-                <th>Duration</th>
-                <th>Device</th>
-                <th>Source</th>
-                <th>Status</th>
-                <th>Category</th>
-                <th>Urgency</th>
-                <th>Sentiment</th>
-                <th>Summary</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map((note) => {
-                const status = statusLabel(note);
-                return (
-                  <tr key={note.id} className={styles.repRowClickable} onClick={() => setOpenNote(note)}>
-                    <td className={styles.cellNum}>
-                      {shortDate(note.callTimestamp)} {formatClock(note.callTimestamp)}
-                    </td>
-                    <td>
-                      <span className={styles.dirBadge} data-dir={note.callDirection ?? "Outbound"}>
-                        {note.callDirection ?? "Unknown"}
-                      </span>
-                    </td>
-                    <td>
-                      {note.agentName ?? "—"} ({note.extension ?? "—"})
-                    </td>
-                    <td className={styles.cellNum}>{note.phoneNumber ?? "—"}</td>
-                    <td className={styles.cellNum}>{note.totalDuration ?? "—"}</td>
-                    <td>
-                      <span className={styles.deviceBadge} data-device={note.callSource ?? "unknown"}>
-                        {deviceLabel(note.callSource)}
-                      </span>
-                    </td>
-                    <td>{note.aiTranscriptSource ? (note.aiTranscriptSource === "ringotel" ? "Ringotel" : "OpenAI") : "—"}</td>
-                    <td>
-                      <span className={styles.statusChip} data-tone={status.tone}>
-                        {status.label}
-                      </span>
-                    </td>
-                    <td>{note.aiCategory ?? "—"}</td>
-                    <td>
-                      {note.aiUrgency ? (
-                        <span className={styles.urgencyChip} data-level={note.aiUrgency}>
-                          {note.aiUrgency}
-                        </span>
-                      ) : (
-                        "—"
-                      )}
-                    </td>
-                    <td>{note.aiSentiment ?? "—"}</td>
-                    <td className={styles.summaryCell}>{note.aiSummary ?? "—"}</td>
+        <div className={styles.tableCard}>
+          {filtered.length === 0 ? (
+            <div className={styles.emptyState}>
+              <IconSparkle className={styles.emptyIcon} width={28} height={28} />
+              <span>No calls match these filters.</span>
+            </div>
+          ) : (
+            <div className={styles.tableScroll}>
+              <table className={styles.table}>
+                <thead>
+                  <tr>
+                    <th>Time</th>
+                    <th>Staff</th>
+                    <th>Caller</th>
+                    <th>Duration</th>
+                    <th>Device</th>
+                    <th>Source</th>
+                    <th>Status</th>
+                    <th>Category</th>
+                    <th>Urgency</th>
+                    <th>Sentiment</th>
+                    <th>Summary</th>
                   </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        )}
+                </thead>
+                <tbody>
+                  {filtered.map((note) => {
+                    const status = statusInfo(note);
+                    const device = deviceInfo(note.callSource);
+                    const DirIcon = note.callDirection === "Inbound" ? IconPhoneIn : IconPhoneOut;
+                    return (
+                      <tr key={note.id} className={styles.row} onClick={() => setOpenNote(note)}>
+                        <td className={styles.timeCell}>
+                          {shortDate(note.callTimestamp)} {formatClock(note.callTimestamp)}
+                        </td>
+                        <td>
+                          <div className={styles.staffCell}>
+                            <span className={styles.avatar}>{initials(note.agentName)}</span>
+                            <span className={styles.staffName}>
+                              {note.agentName ?? "Unassigned"}
+                              <span className={styles.staffExt}>ext {note.extension ?? "—"}</span>
+                            </span>
+                          </div>
+                        </td>
+                        <td className={styles.phoneCell}>
+                          <span className={styles.pill} data-dir={note.callDirection ?? "Outbound"}>
+                            <DirIcon width={11} height={11} />
+                            {note.phoneNumber ?? "—"}
+                          </span>
+                        </td>
+                        <td className={styles.timeCell}>{note.totalDuration ?? "—"}</td>
+                        <td>
+                          <span className={styles.pill} data-device={note.callSource ?? "unknown"}>
+                            <device.Icon width={11} height={11} />
+                            {device.label}
+                          </span>
+                        </td>
+                        <td>{note.aiTranscriptSource ? (note.aiTranscriptSource === "ringotel" ? "Ringotel" : "OpenAI") : "—"}</td>
+                        <td>
+                          <span className={styles.pill} data-tone={status.tone}>
+                            <status.Icon width={11} height={11} />
+                            {status.label}
+                          </span>
+                        </td>
+                        <td>
+                          {note.aiCategory ? (
+                            <span className={styles.pill} data-category={note.aiCategory}>
+                              <span className={styles.dot} />
+                              {note.aiCategory.replace(/_/g, " ")}
+                            </span>
+                          ) : (
+                            "—"
+                          )}
+                        </td>
+                        <td>
+                          {note.aiUrgency ? (
+                            <span className={styles.pill} data-urgency={note.aiUrgency}>
+                              {note.aiUrgency}
+                            </span>
+                          ) : (
+                            "—"
+                          )}
+                        </td>
+                        <td>
+                          {note.aiSentiment ? (
+                            <span className={styles.sentimentDot} data-sentiment={note.aiSentiment}>
+                              <span className={styles.dot} />
+                              {note.aiSentiment}
+                            </span>
+                          ) : (
+                            "—"
+                          )}
+                        </td>
+                        <td className={styles.summaryCell}>{note.aiSummary ?? "—"}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
       </div>
 
       {openNote ? <AiCallNoteDetailModal note={openNote} onClose={() => setOpenNote(null)} /> : null}
