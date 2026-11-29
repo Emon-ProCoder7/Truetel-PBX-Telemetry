@@ -1,6 +1,7 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
-import type { AiCallNote, AiCallNotesResult, AiStatus, CallSource } from "./types";
+import { currentRangeFor } from "./date-range";
+import type { AiCallNote, AiCallNotesResult, AiStatus, CallSource, DashboardPeriod } from "./types";
 
 const LIMIT = 200;
 
@@ -41,26 +42,31 @@ function mapRow(row: Record<string, unknown>): AiCallNote {
 }
 
 /**
- * Every call from goLiveAt onward, newest first. Falls back to a plain
- * query (no AI columns) if the AI columns don't exist yet on this Supabase
- * project, so the page degrades instead of crashing.
+ * Every call in the given period (today / this week / this month, Melbourne
+ * calendar) that's also within the AI workflow's goLiveAt scope, newest
+ * first. Falls back to a plain query (no AI columns) if the AI columns
+ * don't exist yet on this Supabase project, so the page degrades instead of
+ * crashing.
  */
-export async function getAiCallNotes(): Promise<AiCallNotesResult> {
+export async function getAiCallNotes(period: DashboardPeriod = "today"): Promise<AiCallNotesResult> {
   const supabase = createAdminClient();
+  const range = currentRangeFor(period);
 
   let rows: Record<string, unknown>[] = [];
   let truncated = false;
 
-  // From goLiveAt onward, plus any older row that already has an AI status
-  // (e.g. from an earlier activation window) — matches the AI workflow's
-  // own goLiveAt cutoff so the page never implies a call was skipped when
-  // it was simply never in scope.
+  // Within the selected date range, from goLiveAt onward, plus any older row
+  // that already has an AI status (e.g. from an earlier activation window) —
+  // matches the AI workflow's own goLiveAt cutoff so the page never implies
+  // a call was skipped when it was simply never in scope.
   const primary = await supabase
     .from("calls")
     .select(
       "id, call_id, call_timestamp, call_direction, agent_name, extension, phone_number, call_status, total_duration, talk_time_seconds, recording_url, device_ua, call_source, ai_status, ai_error, transcript, ai_summary, ai_category, ai_urgency, ai_sentiment, ai_caller_intent, ai_action_items, ai_follow_up_email, ai_model, ai_audio_seconds, ai_transcript_source, ai_processed_at",
       { count: "exact" }
     )
+    .gte("call_date", range.start)
+    .lte("call_date", range.end)
     .or(`call_timestamp.gte.${GO_LIVE_AT},ai_status.not.is.null`)
     .order("call_timestamp", { ascending: false })
     .limit(LIMIT);
@@ -75,6 +81,8 @@ export async function getAiCallNotes(): Promise<AiCallNotesResult> {
         "id, call_id, call_timestamp, call_direction, agent_name, extension, phone_number, call_status, total_duration, talk_time_seconds, recording_url",
         { count: "exact" }
       )
+      .gte("call_date", range.start)
+      .lte("call_date", range.end)
       .gte("call_timestamp", GO_LIVE_AT)
       .order("call_timestamp", { ascending: false })
       .limit(LIMIT);
@@ -97,5 +105,5 @@ export async function getAiCallNotes(): Promise<AiCallNotesResult> {
     failed: notes.filter((n) => n.aiStatus === "failed").length,
   };
 
-  return { notes, counters, truncated, generatedAt: new Date().toISOString() };
+  return { notes, counters, truncated, generatedAt: new Date().toISOString(), period, range };
 }

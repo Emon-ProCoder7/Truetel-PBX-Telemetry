@@ -4,9 +4,10 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import shellStyles from "./dashboard.module.css";
 import styles from "./ai-call-notes.module.css";
-import type { AiCallNote, AiCallNotesResult } from "@/lib/dashboard/types";
+import type { AiCallNote, AiCallNotesResult, DashboardPeriod } from "@/lib/dashboard/types";
 import { formatClock } from "@/lib/dashboard/format";
 import { AiCallNoteDetailModal } from "./AiCallNoteDetailModal";
+import { PeriodTabs } from "./PeriodTabs";
 import {
   IconAlertTriangle,
   IconCheckCircle,
@@ -58,6 +59,7 @@ function statusInfo(note: AiCallNote): { label: string; tone: "good" | "warn" | 
 }
 
 export function AiCallNotesClient({ initialData }: { initialData: AiCallNotesResult }) {
+  const [period, setPeriod] = useState<DashboardPeriod>(initialData.period);
   const [data, setData] = useState(initialData);
   const [isStale, setIsStale] = useState(false);
   const [processing, setProcessing] = useState(false);
@@ -73,7 +75,7 @@ export function AiCallNotesClient({ initialData }: { initialData: AiCallNotesRes
     let cancelled = false;
     async function load() {
       try {
-        const res = await fetch("/api/ai-call-notes", { cache: "no-store" });
+        const res = await fetch(`/api/ai-call-notes?period=${period}`, { cache: "no-store" });
         if (!res.ok) throw new Error(`status ${res.status}`);
         const json = (await res.json()) as AiCallNotesResult;
         if (!cancelled) {
@@ -84,19 +86,20 @@ export function AiCallNotesClient({ initialData }: { initialData: AiCallNotesRes
         if (!cancelled) setIsStale(true);
       }
     }
+    load();
     const id = setInterval(load, POLL_MS);
     return () => {
       cancelled = true;
       clearInterval(id);
     };
-  }, []);
+  }, [period]);
 
   async function processNow() {
     setProcessing(true);
     try {
       await fetch("/api/ai-call-notes/process-now", { method: "POST" });
       await new Promise((r) => setTimeout(r, 3000));
-      const res = await fetch("/api/ai-call-notes", { cache: "no-store" });
+      const res = await fetch(`/api/ai-call-notes?period=${period}`, { cache: "no-store" });
       if (res.ok) setData((await res.json()) as AiCallNotesResult);
     } finally {
       setProcessing(false);
@@ -143,6 +146,7 @@ export function AiCallNotesClient({ initialData }: { initialData: AiCallNotesRes
               AI Call Notes
             </Link>
           </nav>
+          <PeriodTabs value={period} onChange={setPeriod} />
           <span className={shellStyles.liveStatus}>
             <span
               className={shellStyles.liveDot}
@@ -186,7 +190,9 @@ export function AiCallNotesClient({ initialData }: { initialData: AiCallNotesRes
             </span>
             <span className={styles.statBody}>
               <span className={styles.statValue}>{data.counters.calls}</span>
-              <span className={styles.statLabel}>Calls</span>
+              <span className={styles.statLabel}>
+                Calls — {period === "today" ? "today" : period === "week" ? "this week" : "this month"}
+              </span>
             </span>
           </div>
           <div className={styles.statChip} data-tone="good">

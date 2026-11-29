@@ -201,4 +201,6 @@ export type AiCallNotesResult = {
   counters: AiCallNoteCounters;
   truncated: boolean;
   generatedAt: string;
+  period: DashboardPeriod;
+  range: { start: string; end: string };
 };
