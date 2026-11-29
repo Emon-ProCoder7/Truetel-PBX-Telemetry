@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import styles from "./dashboard.module.css";
 import { PeriodTabs } from "./PeriodTabs";
 import { KpiCard } from "./KpiCard";
@@ -71,6 +72,14 @@ export function DashboardClient({ initialData }: { initialData: DashboardOvervie
           <span className={styles.brandTitle}>TrueTel — PBX Telemetry</span>
         </div>
         <div className={styles.topbarRight}>
+          <nav className={styles.pageNav}>
+            <Link href="/" className={styles.pageNavLink} data-active="true">
+              Dashboard
+            </Link>
+            <Link href="/ai-call-notes" className={styles.pageNavLink}>
+              AI Call Notes
+            </Link>
+          </nav>
           <PeriodTabs value={period} onChange={setPeriod} />
           <span className={styles.liveStatus}>
             <span

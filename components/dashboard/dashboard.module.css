@@ -1168,3 +1168,204 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ---------- Page nav (Dashboard / AI Call Notes) ---------- */
+
+.pageNav {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  background: var(--bg-raised);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+
+.pageNavLink {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--fg-dim);
+  padding: 7px 13px;
+  border-radius: 6px;
+  text-decoration: none;
+}
+
+.pageNavLink[data-active="true"] {
+  background: var(--brand-navy);
+  color: var(--fg);
+}
+
+.pageNavLink:hover:not([data-active="true"]) {
+  color: var(--fg);
+}
+
+/* ---------- AI Call Notes ---------- */
+
+.aiOnlyToggle {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.78rem;
+  color: var(--fg-dim);
+  white-space: nowrap;
+}
+
+.deviceBadge {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--bg-panel);
+  color: var(--fg-dim);
+}
+
+.deviceBadge[data-device="ringotel"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.statusChip {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 9px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.statusChip[data-tone="good"] {
+  background: var(--good-soft);
+  color: var(--good);
+}
+
+.statusChip[data-tone="warn"] {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.statusChip[data-tone="critical"] {
+  background: var(--critical-soft);
+  color: var(--critical);
+}
+
+.statusChip[data-tone="neutral"] {
+  background: var(--bg-panel);
+  color: var(--fg-faint);
+}
+
+.urgencyChip {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 9px;
+  border-radius: 999px;
+  text-transform: capitalize;
+}
+
+.urgencyChip[data-level="high"] {
+  background: var(--critical-soft);
+  color: var(--critical);
+}
+
+.urgencyChip[data-level="medium"] {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.urgencyChip[data-level="low"] {
+  background: var(--bg-panel);
+  color: var(--fg-faint);
+}
+
+.summaryCell {
+  white-space: normal;
+  max-width: 320px;
+  font-size: 0.82rem;
+  color: var(--fg-dim);
+}
+
+.aiDetailGrid {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.aiDetailRow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 14px;
+}
+
+.aiDetailLabel {
+  font-size: 0.66rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--fg-faint);
+}
+
+.aiDetailText {
+  font-size: 0.86rem;
+  color: var(--fg);
+  margin-top: 4px;
+  line-height: 1.5;
+}
+
+.aiEmailBlock {
+  white-space: pre-wrap;
+  font-family: var(--font-sans);
+  font-size: 0.86rem;
+  line-height: 1.6;
+  background: var(--bg-panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 16px;
+}
+
+.actionChecklist {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 6px;
+  list-style: none;
+  padding: 0;
+}
+
+.actionItem {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 0.86rem;
+}
+
+.transcriptBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 420px;
+  overflow-y: auto;
+}
+
+.transcriptTurn {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  max-width: 85%;
+  font-size: 0.86rem;
+}
+
+.transcriptTurn[data-speaker="staff"] {
+  background: var(--accent-soft);
+  align-self: flex-start;
+}
+
+.transcriptTurn[data-speaker="caller"] {
+  background: var(--bg-panel);
+  align-self: flex-end;
+}
+
+.transcriptSpeaker {
+  font-size: 0.66rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--fg-faint);
+  font-weight: 600;
+}

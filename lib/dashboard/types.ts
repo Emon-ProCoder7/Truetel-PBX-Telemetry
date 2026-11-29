@@ -147,3 +147,58 @@ export type DashboardOverview = {
   recent: RecentCall[];
   generatedAt: string;
 };
+
+// --- AI Call Notes ---
+
+export type AiStatus = "pending" | "processing" | "done" | "failed" | "skipped" | null;
+export type CallSource = "ringotel" | "deskphone" | "unknown" | null;
+export type AiUrgency = "low" | "medium" | "high";
+export type AiSentiment = "positive" | "neutral" | "negative";
+export type AiTranscriptSource = "ringotel" | "openai" | null;
+
+export type AiCallNote = {
+  id: string;
+  callId: string;
+  callTimestamp: string;
+  callDirection: "Inbound" | "Outbound" | null;
+  agentName: string | null;
+  extension: string | null;
+  phoneNumber: string | null;
+  callStatus: string | null;
+  totalDuration: string | null;
+  talkTimeSeconds: number;
+  recordingUrl: string | null;
+  deviceUa: string | null;
+  callSource: CallSource;
+  aiStatus: AiStatus;
+  aiError: string | null;
+  transcript: string | null;
+  aiSummary: string | null;
+  aiCategory: string | null;
+  aiUrgency: AiUrgency | null;
+  aiSentiment: AiSentiment | null;
+  aiCallerIntent: string | null;
+  aiActionItems: string[];
+  aiFollowUpEmail: string | null;
+  aiModel: string | null;
+  aiAudioSeconds: number | null;
+  aiTranscriptSource: AiTranscriptSource;
+  aiProcessedAt: string | null;
+};
+
+export type AiCallNoteCounters = {
+  calls: number;
+  done: number;
+  viaRingotel: number;
+  viaOpenai: number;
+  waiting: number;
+  skipped: number;
+  failed: number;
+};
+
+export type AiCallNotesResult = {
+  notes: AiCallNote[];
+  counters: AiCallNoteCounters;
+  truncated: boolean;
+  generatedAt: string;
+};
