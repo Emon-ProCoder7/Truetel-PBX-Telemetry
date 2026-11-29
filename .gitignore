@@ -35,3 +35,9 @@ next-env.d.ts
 
 .vercel
 .env*
+
+# n8n workflow backups — downloaded via the Public API before editing a live
+# workflow, used as a local rollback copy only. These contain real, live
+# credentials embedded in node parameters (API keys, passwords) and must
+# never reach git.
+/n8n/backups/
