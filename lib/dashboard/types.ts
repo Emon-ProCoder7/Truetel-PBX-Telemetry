@@ -174,6 +174,7 @@ export type AiCallNote = {
   aiError: string | null;
   transcript: string | null;
   aiSummary: string | null;
+  aiCallerName: string | null;
   aiCategory: string | null;
   aiUrgency: AiUrgency | null;
   aiSentiment: AiSentiment | null;

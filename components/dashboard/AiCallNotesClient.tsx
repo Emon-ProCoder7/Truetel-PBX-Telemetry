@@ -350,6 +350,7 @@ export function AiCallNotesClient({ initialData }: { initialData: AiCallNotesRes
                             <DirIcon width={11} height={11} />
                             {note.phoneNumber ?? "—"}
                           </span>
+                          {note.aiCallerName ? <div className={styles.callerName}>{note.aiCallerName}</div> : null}
                         </td>
                         <td className={styles.timeCell}>{note.totalDuration ?? "—"}</td>
                         <td>

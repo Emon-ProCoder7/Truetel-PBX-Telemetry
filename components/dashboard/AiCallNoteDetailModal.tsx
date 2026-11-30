@@ -47,7 +47,7 @@ export function AiCallNoteDetailModal({ note, onClose }: { note: AiCallNote; onC
 
   function copyAsNote() {
     const lines = [
-      `Call with ${note.phoneNumber ?? "unknown number"} — ${shortDate(note.callTimestamp)} ${formatClock(note.callTimestamp)}`,
+      `Call with ${note.aiCallerName ? `${note.aiCallerName} (${note.phoneNumber ?? "unknown number"})` : note.phoneNumber ?? "unknown number"} — ${shortDate(note.callTimestamp)} ${formatClock(note.callTimestamp)}`,
       `Staff: ${note.agentName ?? "Unknown"}`,
       "",
       note.aiSummary ?? "",
@@ -130,6 +130,10 @@ export function AiCallNoteDetailModal({ note, onClose }: { note: AiCallNote; onC
                   <p className={styles.detailText}>{note.aiSummary}</p>
                 </div>
                 <div className={styles.detailRow}>
+                  <div>
+                    <div className={styles.detailLabel}>Caller name</div>
+                    <p className={styles.detailText}>{note.aiCallerName || "—"}</p>
+                  </div>
                   <div>
                     <div className={styles.detailLabel}>Caller intent</div>
                     <p className={styles.detailText}>{note.aiCallerIntent || "—"}</p>

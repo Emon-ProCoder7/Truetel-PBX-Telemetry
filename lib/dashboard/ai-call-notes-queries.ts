@@ -28,6 +28,7 @@ function mapRow(row: Record<string, unknown>): AiCallNote {
     aiError: (row.ai_error as string) ?? null,
     transcript: (row.transcript as string) ?? null,
     aiSummary: (row.ai_summary as string) ?? null,
+    aiCallerName: (row.ai_caller_name as string) ?? null,
     aiCategory: (row.ai_category as string) ?? null,
     aiUrgency: (row.ai_urgency as AiCallNote["aiUrgency"]) ?? null,
     aiSentiment: (row.ai_sentiment as AiCallNote["aiSentiment"]) ?? null,
@@ -62,7 +63,7 @@ export async function getAiCallNotes(period: DashboardPeriod = "today"): Promise
   const primary = await supabase
     .from("calls")
     .select(
-      "id, call_id, call_timestamp, call_direction, agent_name, extension, phone_number, call_status, total_duration, talk_time_seconds, recording_url, device_ua, call_source, ai_status, ai_error, transcript, ai_summary, ai_category, ai_urgency, ai_sentiment, ai_caller_intent, ai_action_items, ai_follow_up_email, ai_model, ai_audio_seconds, ai_transcript_source, ai_processed_at",
+      "id, call_id, call_timestamp, call_direction, agent_name, extension, phone_number, call_status, total_duration, talk_time_seconds, recording_url, device_ua, call_source, ai_status, ai_error, transcript, ai_summary, ai_caller_name, ai_category, ai_urgency, ai_sentiment, ai_caller_intent, ai_action_items, ai_follow_up_email, ai_model, ai_audio_seconds, ai_transcript_source, ai_processed_at",
       { count: "exact" }
     )
     .gte("call_date", range.start)

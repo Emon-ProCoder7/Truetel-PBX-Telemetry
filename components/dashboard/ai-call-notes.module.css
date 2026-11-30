@@ -429,6 +429,13 @@
   font-variant-numeric: tabular-nums;
 }
 
+.callerName {
+  margin-top: 2px;
+  font-family: var(--font-sans);
+  font-size: 0.68rem;
+  color: var(--fg-faint);
+}
+
 .summaryCell {
   white-space: normal;
   max-width: 300px;
