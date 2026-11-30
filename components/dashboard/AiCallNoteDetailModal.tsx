@@ -208,6 +208,10 @@ export function AiCallNoteDetailModal({ note, onClose }: { note: AiCallNote; onC
                       <span>{t.text}</span>
                     </div>
                   ))
+                ) : note.transcript ? (
+                  <p className={styles.detailText} style={{ whiteSpace: "pre-wrap" }}>
+                    {note.transcript}
+                  </p>
                 ) : (
                   <p className={styles.detailText}>No transcript available.</p>
                 )}
